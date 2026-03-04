@@ -1,0 +1,10 @@
+{
+  "name": "MyKeep – osobní nástěnka",
+  "short_name": "MyKeep",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#202124",
+  "theme_color": "#ffd54f",
+  "icons": [],
+  "lang": "cs"
+}
