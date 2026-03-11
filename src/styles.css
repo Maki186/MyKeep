@@ -358,13 +358,13 @@ body {
   margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .checkbox-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .checkbox-item--child {
@@ -375,11 +375,13 @@ body {
   flex: 1;
   border: none;
   background: transparent;
+  font-size: 17px;
 }
 
 .drag-handle {
   cursor: grab;
   opacity: 0.5;
+  font-size: 24px;
 }
 
 .auth-shell {

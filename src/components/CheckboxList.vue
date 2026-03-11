@@ -15,13 +15,15 @@
       <span class="drag-handle">☰</span>
       <input type="checkbox" v-model="localItems[index].done" @change="emitChange" />
       <input
-        type="text"
-        :ref="el => setInputRef(el, index)"
-        v-model="localItems[index].text"
-        :class="{ 'line-through': localItems[index].done }"
-        @change="emitChange"
-        @keydown.enter.prevent="onEnter(index)"
-      />
+          type="text"
+          enterkeyhint="done"
+          :ref="el => setInputRef(el, index)"
+          v-model="localItems[index].text"
+          :class="{ 'line-through': localItems[index].done }"
+          @change="emitChange"
+          @keyup.enter.prevent="onEnter(index)"
+          @keydown.enter.prevent
+        />
       <button class="delete-button" type="button" @click="removeItem(index)">✕</button>
     </div>
     <button class="text-button" type="button" @click="addItem">Přidat položku</button>
