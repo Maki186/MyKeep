@@ -1,90 +1,97 @@
 <template>
   <div class="modal-backdrop" @click.self="close">
     <div class="modal" :style="{ backgroundColor: local.color }">
-      <input
-        v-model="local.title"
-        class="note-edit-title"
-        placeholder="Nadpis"
-        @keyup.stop
-      />
+      <div class="modal__inner">
+        <input
+          v-model="local.title"
+          class="note-edit-title"
+          placeholder="Nadpis"
+          @keyup.stop
+        />
 
-      <div style="margin-bottom: 8px">
-        <button
-          class="pill-button"
-          type="button"
-          :class="{ 'badge': local.bodyType === 'text' }"
-          @click="setBodyType('text')"
-        >
-          Text
-        </button>
-        <button
-          class="pill-button"
-          type="button"
-          :class="{ 'badge': local.bodyType === 'checklist' }"
-          @click="setBodyType('checklist')"
-        >
-          Seznam
-        </button>
+        <div class="segmented-control" style="margin-bottom: 16px">
+          <button
+            class="segmented-control__btn"
+            :class="{ 'segmented-control__btn--active': local.bodyType === 'text' }"
+            type="button"
+            @click="setBodyType('text')"
+          >
+            Text
+          </button>
+          <button
+            class="segmented-control__btn"
+            :class="{ 'segmented-control__btn--active': local.bodyType === 'checklist' }"
+            type="button"
+            @click="setBodyType('checklist')"
+          >
+            Seznam
+          </button>
+        </div>
+
+        <textarea
+          v-if="local.bodyType === 'text'"
+          v-model="local.textBody"
+          class="note-edit-body"
+          placeholder="Napište poznámku…"
+        />
+        <CheckboxList v-else v-model="local.checklist" />
       </div>
 
-      <textarea
-        v-if="local.bodyType === 'text'"
-        v-model="local.textBody"
-        class="note-edit-body"
-        placeholder="Napište poznámku..."
-      />
-      <CheckboxList v-else v-model="local.checklist" />
+      <div class="modal__labels">
+        <span v-for="label in attachedLabels" :key="label.id" class="chip chip--removable">
+          {{ label.name }}
+          <button class="chip__remove" type="button" @click.stop="detachLabel(label.id)">
+            <AppIcon name="close" :size="12" />
+          </button>
+        </span>
+        <input
+          v-model="newLabel"
+          class="modal__label-input"
+          type="text"
+          placeholder="Přidat štítek…"
+          @keyup.enter="addLabel"
+        />
+        <button class="text-button" type="button" @click="addLabel">Přidat</button>
+      </div>
 
-      <div class="note-edit-footer">
-        <div class="pill-row">
-          <div
+      <div class="modal__toolbar">
+        <div class="color-picker">
+          <button
             v-for="c in colors"
             :key="c"
+            type="button"
             class="color-swatch"
-            :style="{ backgroundColor: c, borderColor: c === local.color ? '#000' : 'rgba(0,0,0,0.25)' }"
+            :class="{ 'color-swatch--active': c === local.color }"
+            :style="{ backgroundColor: c }"
+            :aria-label="`Barva ${c}`"
             @click="local.color = c"
           />
         </div>
 
-        <div class="pill-row">
-          <div class="note-actions">
-            <button class="pill-button" type="button" @click="togglePin">
-              {{ local.isPinned ? 'Odepnout' : 'Připnout' }}
-            </button>
-            <button class="pill-button" type="button" @click="archive">
-              Archivovat
-            </button>
-            <button class="pill-button" type="button" @click="trash">
-              Do koše
-            </button>
-          </div>
+        <div class="modal__toolbar-group">
+          <button
+            class="toolbar-btn"
+            :class="{ 'toolbar-btn--active': local.isPinned }"
+            type="button"
+            @click="togglePin"
+          >
+            <AppIcon name="pin" :size="16" />
+            {{ local.isPinned ? 'Odepnout' : 'Připnout' }}
+          </button>
+          <button class="toolbar-btn" type="button" @click="archive">
+            <AppIcon name="archive" :size="16" />
+            Archiv
+          </button>
+          <button class="toolbar-btn toolbar-btn--danger" type="button" @click="trash">
+            <AppIcon name="trash" :size="16" />
+            Koš
+          </button>
         </div>
       </div>
 
-      <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center">
-        <div>
-          <span v-for="label in attachedLabels" :key="label.id" class="chip">
-            {{ label.name }}
-            <button class="icon-small" type="button" @click.stop="detachLabel(label.id)">×</button>
-          </span>
-        </div>
-        <div style="display: flex; gap: 4px; align-items: center">
-          <input
-            v-model="newLabel"
-            type="text"
-            placeholder="Nový štítek"
-            style="padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-subtle)"
-            @keyup.enter="addLabel"
-          />
-          <button class="pill-button" type="button" @click="addLabel">Přidat</button>
-        </div>
-      </div>
-
-      <div style="margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px">
-        <button class="text-button" type="button" @click="close">Zavřít</button>
-        <button class="primary-button" type="button" style="width: auto" @click="save">
-          Uložit
-        </button>
+      <div class="modal__footer">
+        <button class="secondary-button" type="button" @click="close">Zavřít</button>
+        <button class="primary-button" type="button" @click="save">Uložit</button>
       </div>
     </div>
   </div>
@@ -93,6 +100,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { v4 as uuidv4 } from 'uuid';
+import AppIcon from './AppIcon.vue';
 import CheckboxList from './CheckboxList.vue';
 import type { Label, Note } from '../types';
 
@@ -120,10 +128,9 @@ watch(
   }
 );
 
-const colors = ['#fff475', '#fbbc04', '#a7ffeb', '#ccff90', '#cbf0f8', '#aecbfa', '#fdcfe8'];
+const colors = ['#fff475', '#fbbc04', '#a7ffeb', '#ccff90', '#cbf0f8', '#aecbfa', '#fdcfe8', '#ffffff'];
 
 const attachedLabels = computed(() => props.allLabels.filter((l) => local.labels.includes(l.id)));
-
 const newLabel = ref('');
 
 function close() {
@@ -136,6 +143,7 @@ function save() {
 
 function togglePin() {
   emit('toggle-pin', local.id);
+  local.isPinned = !local.isPinned;
 }
 
 function archive() {
@@ -164,13 +172,7 @@ function setBodyType(type: 'text' | 'checklist') {
       }));
     } else if (!local.checklist || !local.checklist.length) {
       local.checklist = [
-        {
-          id: uuidv4(),
-          text: '',
-          done: false,
-          order: 0,
-          parentId: null
-        }
+        { id: uuidv4(), text: '', done: false, order: 0, parentId: null }
       ];
     }
   }
@@ -192,4 +194,3 @@ function detachLabel(labelId: string) {
   emit('detach-label', local.id, labelId);
 }
 </script>
-

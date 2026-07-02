@@ -1,41 +1,52 @@
 <template>
-  <main class="auth-shell">
-    <h1>MyKeep</h1>
-    <p class="hint">Přihlaste se nebo si založte účet pro synchronizaci poznámek.</p>
-
-    <form @submit.prevent="onSubmit">
-      <div class="field">
-        <label for="email">Email</label>
-        <input id="email" v-model="email" type="email" required autocomplete="email" />
-      </div>
-      <div class="field">
-        <label for="password">Heslo</label>
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          required
-          minlength="6"
-          autocomplete="current-password"
-        />
+  <main class="auth-page auth-page--standalone">
+    <div class="auth-shell">
+      <div class="auth-shell__brand">
+        <div class="auth-shell__logo">
+          <AppIcon name="notes" :size="24" />
+        </div>
+        <h1>MyKeep</h1>
       </div>
 
-      <button class="primary-button" type="submit" :disabled="auth.loading">
-        {{ mode === 'signin' ? 'Přihlásit se' : 'Vytvořit účet' }}
-      </button>
-    </form>
+      <p class="auth-shell__subtitle">
+        {{
+          mode === 'signin'
+            ? 'Přihlaste se a mějte své poznámky vždy po ruce.'
+            : 'Vytvořte si účet a začněte si psát poznámky na digitální nástěnku.'
+        }}
+      </p>
 
-    <p v-if="auth.error" class="hint" style="color: #d93025; margin-top: 8px">
-      {{ auth.error }}
-    </p>
+      <form @submit.prevent="onSubmit">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" v-model="email" type="email" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="password">Heslo</label>
+          <input
+            id="password"
+            v-model="password"
+            type="password"
+            required
+            minlength="6"
+            autocomplete="current-password"
+          />
+        </div>
 
-    <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center">
-      <button class="text-button" type="button" @click="toggleMode">
-        {{ mode === 'signin' ? 'Nemáte účet? Registrujte se.' : 'Máte účet? Přihlaste se.' }}
-      </button>
-      <button v-if="auth.isAuthenticated" class="text-button" type="button" @click="logout">
-        Odhlásit se
-      </button>
+        <button class="primary-button" type="submit" :disabled="auth.loading">
+          {{ mode === 'signin' ? 'Přihlásit se' : 'Vytvořit účet' }}
+        </button>
+      </form>
+
+      <p v-if="auth.error" class="hint hint--error" style="margin-top: 12px">
+        {{ auth.error }}
+      </p>
+
+      <div class="auth-shell__footer">
+        <button class="text-button" type="button" @click="toggleMode">
+          {{ mode === 'signin' ? 'Nemáte účet? Registrujte se' : 'Máte účet? Přihlaste se' }}
+        </button>
+      </div>
     </div>
   </main>
 </template>
@@ -43,6 +54,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import AppIcon from '../components/AppIcon.vue';
 import { useAuthStore } from '../stores/auth';
 import { useNotesStore } from '../stores/notes';
 
@@ -64,6 +76,7 @@ onMounted(async () => {
 
 function toggleMode() {
   mode.value = mode.value === 'signin' ? 'signup' : 'signin';
+  auth.error = null;
 }
 
 async function onSubmit() {
@@ -77,9 +90,4 @@ async function onSubmit() {
     router.replace('/');
   }
 }
-
-async function logout() {
-  await auth.signOut();
-}
 </script>
-

@@ -12,28 +12,34 @@
       @pointerdown="onPointerDown(index, $event)"
       @pointerup="onPointerUp(index, $event)"
     >
-      <span class="drag-handle">☰</span>
+      <span class="drag-handle"><AppIcon name="grip" :size="16" /></span>
       <input type="checkbox" v-model="localItems[index].done" @change="emitChange" />
       <input
-          type="text"
-          enterkeyhint="done"
-          :ref="el => setInputRef(el, index)"
-          v-model="localItems[index].text"
-          :class="{ 'line-through': localItems[index].done }"
-          @change="emitChange"
-          @keyup.enter.prevent="onEnter(index)"
-          @keydown.enter.prevent
-        />
-      <button class="delete-button" type="button" @click="removeItem(index)">✕</button>
+        type="text"
+        enterkeyhint="done"
+        :ref="(el) => setInputRef(el, index)"
+        v-model="localItems[index].text"
+        :class="{ 'line-through': localItems[index].done }"
+        @change="emitChange"
+        @keyup.enter.prevent="onEnter(index)"
+        @keydown.enter.prevent
+      />
+      <button class="delete-button" type="button" aria-label="Smazat položku" @click="removeItem(index)">
+        <AppIcon name="close" :size="14" />
+      </button>
     </div>
-    <button class="text-button" type="button" @click="addItem">Přidat položku</button>
+    <button class="add-item-btn" type="button" @click="addItem">
+      <AppIcon name="plus" :size="16" />
+      Přidat položku
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import type { ChecklistItem } from '../types';
 import { v4 as uuidv4 } from 'uuid';
+import AppIcon from './AppIcon.vue';
+import type { ChecklistItem } from '../types';
 
 const props = defineProps<{
   modelValue: ChecklistItem[] | undefined;
@@ -59,7 +65,6 @@ const ordered = computed(() =>
   })
 );
 
-// Refs pro jednotlivé inputy
 const inputRefs = ref<(HTMLInputElement | null)[]>([]);
 
 function setInputRef(el: unknown, index: number) {
@@ -103,8 +108,6 @@ function onEnter(index: number) {
     });
   localItems.value = items;
   emitChange();
-
-  // Fokus na nový řádek (index + 1)
   nextTick(() => {
     inputRefs.value[index + 1]?.focus();
   });

@@ -4,63 +4,67 @@
     :style="{ backgroundColor: note.color }"
     @click="() => emit('open', note)"
   >
-    <div v-if="note.title" class="note-title">
-      {{ note.title }}
+    <div v-if="note.isPinned" class="note-card__pin" aria-label="Připnuto">
+      <AppIcon name="pin" :size="14" />
     </div>
+
+    <div v-if="note.title" class="note-title">{{ note.title }}</div>
+
     <div class="note-body-preview">
       <template v-if="note.bodyType === 'text'">
-        {{ (note.textBody || '').slice(0, 200) }}
+        {{ previewText }}
       </template>
-      <template v-else>
-        <ul style="padding-left: 1rem; margin: 0">
-          <li v-for="item in previewChecklist" :key="item.id">
-            <span :style="{ textDecoration: item.done ? 'line-through' : 'none', opacity: item.done ? 0.6 : 1 }">
-              {{ item.text }}
-            </span>
-          </li>
-        </ul>
-      </template>
+      <ul v-else class="note-checklist-preview">
+        <li v-for="item in previewChecklist" :key="item.id">
+          <span
+            class="note-checklist-preview__box"
+            :class="{ 'note-checklist-preview__box--done': item.done }"
+          />
+          <span :class="{ 'note-checklist-preview__text--done': item.done }">
+            {{ item.text }}
+          </span>
+        </li>
+      </ul>
     </div>
-    <div class="note-labels" v-if="note.labels.length">
+
+    <div v-if="note.labels.length" class="note-labels">
       <span v-for="label in labels" :key="label.id" class="chip">{{ label.name }}</span>
     </div>
-    <div class="note-footer">
-      <span class="badge" v-if="note.isPinned">Připnuto</span>
-      <span class="badge" v-else-if="note.isArchived">Archiv</span>
-      <span />
-      <div>
-        <button
-          class="icon-small"
-          type="button"
-          @click.stop="emit('toggle-pin', note.id)"
-          :title="note.isPinned ? 'Odepnout' : 'Připnout'"
-        >
-          📌
-        </button>
-        <button
-          class="icon-small"
-          type="button"
-          @click.stop="emit('archive', note.id)"
-          title="Archivovat"
-        >
-          🗄
-        </button>
-        <button
-          class="icon-small"
-          type="button"
-          @click.stop="emit('trash', note.id)"
-          title="Do koše"
-        >
-          🗑
-        </button>
-      </div>
+
+    <div class="note-card__actions" @click.stop>
+      <button
+        class="note-card__action"
+        :class="{ 'note-card__action--active': note.isPinned }"
+        type="button"
+        :title="note.isPinned ? 'Odepnout' : 'Připnout'"
+        @click="emit('toggle-pin', note.id)"
+      >
+        <AppIcon name="pin" :size="16" />
+      </button>
+      <button
+        class="note-card__action"
+        type="button"
+        title="Archivovat"
+        @click="emit('archive', note.id)"
+      >
+        <AppIcon name="archive" :size="16" />
+      </button>
+      <button
+        class="note-card__action"
+        type="button"
+        title="Do koše"
+        @click="emit('trash', note.id)"
+      >
+        <AppIcon name="trash" :size="16" />
+      </button>
     </div>
   </article>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { Note, Label } from '../types';
+import AppIcon from './AppIcon.vue';
+import type { Label, Note } from '../types';
 
 const props = defineProps<{
   note: Note;
@@ -75,7 +79,6 @@ const emit = defineEmits<{
 }>();
 
 const labels = computed(() => props.allLabels.filter((l) => props.note.labels.includes(l.id)));
-
+const previewText = computed(() => (props.note.textBody || '').slice(0, 200));
 const previewChecklist = computed(() => (props.note.checklist ?? []).slice(0, 5));
 </script>
-

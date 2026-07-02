@@ -1,10 +1,24 @@
 <template>
   <div class="layout-shell">
-    <aside :class="['sidebar', { 'sidebar--collapsed': isSidebarCollapsed }]">
+    <div
+      class="sidebar-backdrop"
+      :class="{ 'sidebar-backdrop--visible': sidebarOpen }"
+      @click="emit('close-sidebar')"
+    />
+
+    <aside
+      :class="[
+        'sidebar',
+        {
+          'sidebar--collapsed': isSidebarCollapsed && !sidebarOpen,
+          'sidebar--open': sidebarOpen
+        }
+      ]"
+    >
       <div class="sidebar-toggle">
-        <span v-if="!isSidebarCollapsed" class="sidebar-section-title" style="margin: 0">Menu</span>
-        <button type="button" @click="isSidebarCollapsed = !isSidebarCollapsed">
-          {{ isSidebarCollapsed ? '›' : '‹' }}
+        <span v-if="!isSidebarCollapsed" class="sidebar-toggle__label">Navigace</span>
+        <button type="button" :aria-label="isSidebarCollapsed ? 'Rozbalit' : 'Sbalit'" @click="toggleSidebar">
+          <AppIcon :name="isSidebarCollapsed ? 'chevron-right' : 'chevron-left'" :size="16" />
         </button>
       </div>
 
@@ -15,7 +29,8 @@
         type="button"
         @click="viewMode = 'grid'"
       >
-        🧱 <span class="label">Mřížka</span>
+        <span class="sidebar-item__icon"><AppIcon name="grid" :size="18" /></span>
+        <span class="sidebar-item__label">Mřížka</span>
       </button>
       <button
         class="sidebar-item"
@@ -23,7 +38,8 @@
         type="button"
         @click="viewMode = 'list'"
       >
-        📋 <span class="label">Seznam</span>
+        <span class="sidebar-item__icon"><AppIcon name="list" :size="18" /></span>
+        <span class="sidebar-item__label">Seznam</span>
       </button>
 
       <div class="sidebar-section-title">Filtry</div>
@@ -31,36 +47,40 @@
         class="sidebar-item"
         :class="{ 'sidebar-item--active': notesStore.filter === 'all' }"
         type="button"
-        @click="notesStore.setFilter('all')"
+        @click="setFilter('all')"
       >
-        🏠 <span class="label">Vše</span>
+        <span class="sidebar-item__icon"><AppIcon name="notes" :size="18" /></span>
+        <span class="sidebar-item__label">Vše</span>
       </button>
       <button
         class="sidebar-item"
         :class="{ 'sidebar-item--active': notesStore.filter === 'pinned' }"
         type="button"
-        @click="notesStore.setFilter('pinned')"
+        @click="setFilter('pinned')"
       >
-        📌 <span class="label">Připnuté</span>
+        <span class="sidebar-item__icon"><AppIcon name="pin" :size="18" /></span>
+        <span class="sidebar-item__label">Připnuté</span>
       </button>
       <button
         class="sidebar-item"
         :class="{ 'sidebar-item--active': notesStore.filter === 'archive' }"
         type="button"
-        @click="notesStore.setFilter('archive')"
+        @click="setFilter('archive')"
       >
-        🗄 <span class="label">Archiv</span>
+        <span class="sidebar-item__icon"><AppIcon name="archive" :size="18" /></span>
+        <span class="sidebar-item__label">Archiv</span>
       </button>
       <button
         class="sidebar-item"
         :class="{ 'sidebar-item--active': notesStore.filter === 'trash' }"
         type="button"
-        @click="notesStore.setFilter('trash')"
+        @click="setFilter('trash')"
       >
-        🗑 <span class="label">Koš</span>
+        <span class="sidebar-item__icon"><AppIcon name="trash" :size="18" /></span>
+        <span class="sidebar-item__label">Koš</span>
       </button>
 
-      <div class="sidebar-section-title">Štítky</div>
+      <div v-if="notesStore.labels.length" class="sidebar-section-title">Štítky</div>
       <button
         v-for="label in notesStore.labels"
         :key="label.id"
@@ -70,18 +90,44 @@
             typeof notesStore.filter === 'object' && notesStore.filter.labelId === label.id
         }"
         type="button"
-        @click="notesStore.setFilter({ labelId: label.id })"
+        @click="setFilter({ labelId: label.id })"
       >
-        🏷 <span class="label">{{ label.name }}</span>
+        <span class="sidebar-item__icon"><AppIcon name="tag" :size="18" /></span>
+        <span class="sidebar-item__label">{{ label.name }}</span>
       </button>
     </aside>
 
     <section class="main-content">
-      <div v-if="pinnedNotes.length && notesStore.filter === 'all'" style="margin-bottom: 24px">
-        <h3 style="margin: 0 0 8px; font-size: 0.9rem; opacity: 0.7">Připnuté</h3>
-        <div :class="viewModeClass">
+      <template v-if="hasSearchResults">
+        <template v-if="pinnedNotes.length && notesStore.filter === 'all'">
+          <h2 class="section-heading">
+            <AppIcon name="pin" :size="14" />
+            Připnuté
+          </h2>
+          <div :class="viewModeClass">
+            <NoteCard
+              v-for="note in pinnedNotes"
+              :key="note.id"
+              :note="note"
+              :all-labels="notesStore.labels"
+              @open="openNote"
+              @toggle-pin="notesStore.togglePin"
+              @archive="notesStore.archiveNote"
+              @trash="notesStore.moveToTrash"
+            />
+          </div>
+        </template>
+
+        <h2
+          v-if="pinnedNotes.length && notesStore.filter === 'all' && filteredNotes.length"
+          class="section-heading"
+        >
+          Ostatní
+        </h2>
+
+        <div v-if="filteredNotes.length" :class="viewModeClass">
           <NoteCard
-            v-for="note in pinnedNotes"
+            v-for="note in filteredNotes"
             :key="note.id"
             :note="note"
             :all-labels="notesStore.labels"
@@ -91,26 +137,39 @@
             @trash="notesStore.moveToTrash"
           />
         </div>
+
+        <div v-else class="empty-state">
+          <div class="empty-state__icon">
+            <AppIcon name="search" :size="32" />
+          </div>
+          <h3 class="empty-state__title">Nic nenalezeno</h3>
+          <p class="empty-state__text">Zkuste upravit vyhledávání nebo změnit filtr.</p>
+        </div>
+      </template>
+
+      <div v-else-if="hasNotesInFilter" class="empty-state">
+        <div class="empty-state__icon">
+          <AppIcon name="search" :size="32" />
+        </div>
+        <h3 class="empty-state__title">Nic nenalezeno</h3>
+        <p class="empty-state__text">Pro toto vyhledávání nejsou žádné výsledky.</p>
       </div>
 
-      <h3 v-if="pinnedNotes.length && notesStore.filter === 'all'" style="margin: 0 0 8px; font-size: 0.9rem; opacity: 0.7">
-        Ostatní
-      </h3>
-
-      <div :class="viewModeClass">
-        <NoteCard
-          v-for="note in filteredNotes"
-          :key="note.id"
-          :note="note"
-          :all-labels="notesStore.labels"
-          @open="openNote"
-          @toggle-pin="notesStore.togglePin"
-          @archive="notesStore.archiveNote"
-          @trash="notesStore.moveToTrash"
-        />
+      <div v-else class="empty-state">
+        <div class="empty-state__icon">
+          <AppIcon name="notes" :size="32" />
+        </div>
+        <h3 class="empty-state__title">{{ emptyTitle }}</h3>
+        <p class="empty-state__text">{{ emptyText }}</p>
+        <button v-if="notesStore.filter === 'all'" class="primary-button" type="button" @click="createNote">
+          <AppIcon name="plus" :size="18" style="margin-right: 6px; vertical-align: -3px" />
+          Vytvořit poznámku
+        </button>
       </div>
 
-      <button class="fab" type="button" @click="createNote">+</button>
+      <button class="fab" type="button" aria-label="Nová poznámka" @click="createNote">
+        <AppIcon name="plus" :size="24" />
+      </button>
 
       <NoteModal
         v-if="activeNote"
@@ -129,8 +188,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import AppIcon from '../components/AppIcon.vue';
 import NoteCard from '../components/NoteCard.vue';
 import NoteModal from '../components/NoteModal.vue';
 import { useAuthStore } from '../stores/auth';
@@ -139,6 +199,11 @@ import type { Note } from '../types';
 
 const props = defineProps<{
   searchQuery: string;
+  sidebarOpen?: boolean;
+}>();
+
+const emit = defineEmits<{
+  'close-sidebar': [];
 }>();
 
 const router = useRouter();
@@ -159,12 +224,11 @@ onMounted(async () => {
 });
 
 const viewModeClass = computed(() => (viewMode.value === 'grid' ? 'notes-grid' : 'notes-list'));
-
 const searchLower = computed(() => props.searchQuery.toLowerCase());
 
 const filteredNotes = computed(() =>
-  notesStore
-    .activeNotes.filter((n) => !n.isPinned || notesStore.filter !== 'all')
+  notesStore.activeNotes
+    .filter((n) => !n.isPinned || notesStore.filter !== 'all')
     .filter((n) => {
       if (!searchLower.value) return true;
       const inTitle = n.title.toLowerCase().includes(searchLower.value);
@@ -180,12 +244,38 @@ const pinnedNotes = computed(() =>
   notesStore.activeNotes.filter((n) => n.isPinned && !n.isArchived && !n.isDeleted)
 );
 
-watch(
-  () => props.searchQuery,
-  () => {
-    // reactive only
-  }
+const hasSearchResults = computed(
+  () => pinnedNotes.value.length > 0 || filteredNotes.value.length > 0
 );
+
+const hasNotesInFilter = computed(() => notesStore.activeNotes.length > 0);
+
+const emptyTitle = computed(() => {
+  if (notesStore.filter === 'archive') return 'Archiv je prázdný';
+  if (notesStore.filter === 'trash') return 'Koš je prázdný';
+  if (notesStore.filter === 'pinned') return 'Žádné připnuté poznámky';
+  return 'Zatím žádné poznámky';
+});
+
+const emptyText = computed(() => {
+  if (notesStore.filter === 'all') {
+    return 'Klikněte na + a vytvořte svou první poznámku na nástěnce.';
+  }
+  return 'Poznámky se zde zobrazí, až nějaké přidáte.';
+});
+
+function toggleSidebar() {
+  if (window.innerWidth <= 768) {
+    emit('close-sidebar');
+    return;
+  }
+  isSidebarCollapsed.value = !isSidebarCollapsed.value;
+}
+
+function setFilter(filter: Parameters<typeof notesStore.setFilter>[0]) {
+  notesStore.setFilter(filter);
+  emit('close-sidebar');
+}
 
 function openNote(note: Note) {
   activeNote.value = note;
@@ -214,4 +304,3 @@ function detachLabel(noteId: string, labelId: string) {
   notesStore.detachLabelFromNote(noteId, labelId);
 }
 </script>
-
