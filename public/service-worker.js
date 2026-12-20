@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mykeep-shell-v1';
+const CACHE_NAME = 'mykeep-shell-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/src/main.ts'];
 
 self.addEventListener('install', (event) => {
