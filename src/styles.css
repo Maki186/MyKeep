@@ -471,13 +471,13 @@ textarea:focus-visible {
 
 /* Notes grid */
 .notes-grid {
-  column-count: 1;
-  column-gap: 16px;
+  column-count: 2;
+  column-gap: 12px;
 }
 
 @media (min-width: 600px) {
   .notes-grid {
-    column-count: 2;
+    column-gap: 16px;
   }
 }
 
@@ -506,6 +506,8 @@ textarea:focus-visible {
 /* Note card */
 .note-card {
   break-inside: avoid;
+  /* Barvy poznámek jsou vždy světlé, text proto zůstává tmavý i v tmavém režimu. */
+  color: #1c1917;
   position: relative;
   padding: 16px;
   border-radius: var(--radius-lg);
@@ -533,6 +535,7 @@ textarea:focus-visible {
   font-size: 1rem;
   margin-bottom: 6px;
   padding-right: 24px;
+  overflow-wrap: anywhere;
   letter-spacing: -0.01em;
 }
 
@@ -941,20 +944,36 @@ textarea:focus-visible {
 .checkbox-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .checkbox-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px 6px 0;
+  padding: 4px 8px 4px 0;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast);
 }
 
 .checkbox-item:hover {
   background: rgba(0, 0, 0, 0.04);
+}
+
+.checkbox-list--dragging {
+  user-select: none;
+}
+
+.checkbox-list--dragging .checkbox-item:not(.checkbox-item--dragged) {
+  transition: transform var(--transition-fast);
+}
+
+.checkbox-item--dragged,
+.checkbox-item--dragged:hover {
+  position: relative;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
 }
 
 .checkbox-item--child {
@@ -988,11 +1007,16 @@ textarea:focus-visible {
   color: var(--fg-subtle);
   display: flex;
   align-items: center;
-  margin-left: -5px;
+  flex-shrink: 0;
+  height: 44px;
+  padding-right: 12px;
+  margin-left: -6px;
+  touch-action: none;
   border-radius: var(--radius-sm);
 }
 
-.drag-handle:active {
+.drag-handle:active,
+.checkbox-list--dragging .drag-handle {
   cursor: grabbing;
 }
 
