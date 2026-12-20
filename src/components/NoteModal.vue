@@ -1,6 +1,12 @@
 <template>
-  <div class="modal-backdrop" @click.self="close">
-    <div class="modal" :style="{ backgroundColor: local.color }">
+  <div class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" :style="{ backgroundColor: local.color }">
+      <div class="modal__header">
+        <button class="icon-button" type="button" aria-label="Zpět" title="Zpět" @click="goBack">
+          <AppIcon name="arrow-left" :size="22" />
+        </button>
+      </div>
+
       <div class="modal__inner">
         <input
           v-model="local.title"
@@ -9,7 +15,7 @@
           @keyup.stop
         />
 
-        <div class="segmented-control" style="margin-bottom: 16px">
+        <div class="segmented-control">
           <button
             class="segmented-control__btn"
             :class="{ 'segmented-control__btn--active': local.bodyType === 'text' }"
@@ -128,13 +134,47 @@ watch(
   }
 );
 
-const colors = ['#fff475', '#fbbc04', '#a7ffeb', '#ccff90', '#cbf0f8', '#aecbfa', '#fdcfe8', '#ffffff'];
+const initialSnapshot = JSON.stringify(local);
+
+const colors = [
+  '#ffffff',
+  '#e8eaed',
+  '#d7ccc8',
+  '#e6c9a8',
+  '#ffe0b2',
+  '#fbbc04',
+  '#fff475',
+  '#fff9c4',
+  '#e6ee9c',
+  '#ccff90',
+  '#b7e1cd',
+  '#a7ffeb',
+  '#cbf0f8',
+  '#90caf9',
+  '#aecbfa',
+  '#c5cae9',
+  '#d7aefb',
+  '#e1bee7',
+  '#fdcfe8',
+  '#f8bbd0',
+  '#ffab91',
+  '#f28b82'
+];
 
 const attachedLabels = computed(() => props.allLabels.filter((l) => local.labels.includes(l.id)));
 const newLabel = ref('');
 
 function close() {
   emit('close');
+}
+
+// Šipka zpět změny neztrácí: pokud se poznámka upravila, uloží ji.
+function goBack() {
+  if (JSON.stringify(local) === initialSnapshot) {
+    close();
+  } else {
+    save();
+  }
 }
 
 function save() {
@@ -148,10 +188,16 @@ function togglePin() {
 
 function archive() {
   emit('archive', local.id);
+  local.isArchived = true;
+  local.isPinned = false;
 }
 
 function trash() {
   emit('trash', local.id);
+  local.isDeleted = true;
+  local.deletedAt = new Date().toISOString();
+  local.isArchived = false;
+  local.isPinned = false;
 }
 
 function setBodyType(type: 'text' | 'checklist') {
@@ -192,5 +238,6 @@ function addLabel() {
 
 function detachLabel(labelId: string) {
   emit('detach-label', local.id, labelId);
+  local.labels = local.labels.filter((id) => id !== labelId);
 }
 </script>

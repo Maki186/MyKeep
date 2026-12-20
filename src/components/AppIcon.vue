@@ -79,6 +79,10 @@
     <template v-else-if="name === 'moon'">
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </template>
+    <template v-else-if="name === 'arrow-left'">
+      <line x1="20" y1="12" x2="4" y2="12" />
+      <polyline points="11 19 4 12 11 5" />
+    </template>
     <template v-else-if="name === 'chevron-left'">
       <polyline points="15 18 9 12 15 6" />
     </template>

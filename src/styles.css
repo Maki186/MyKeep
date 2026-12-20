@@ -700,25 +700,40 @@ textarea:focus-visible {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--overlay);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 48px 16px;
+  background: var(--bg);
   z-index: 50;
   overflow-y: auto;
+  overscroll-behavior: contain;
   animation: fade-in var(--transition-fast) ease-out;
 }
 
 .modal {
+  /* Barvy poznámek jsou vždy světlé, proto detail používá světlou paletu i v tmavém režimu. */
+  --fg: #1c1917;
+  --fg-muted: #57534e;
+  --fg-subtle: #78716c;
+  --surface: #ffffff;
+  --surface-hover: rgba(0, 0, 0, 0.06);
+  --surface-alt: rgba(0, 0, 0, 0.05);
+  --border: rgba(0, 0, 0, 0.16);
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 600px;
-  border-radius: var(--radius-xl);
-  padding: 0;
+  min-height: 100%;
+  color: var(--fg);
   background: var(--surface);
-  box-shadow: var(--shadow-xl);
   animation: modal-in var(--transition-base) ease-out;
-  overflow: hidden;
+}
+
+.modal__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  background-color: inherit;
 }
 
 @keyframes modal-in {
@@ -733,7 +748,15 @@ textarea:focus-visible {
 }
 
 .modal__inner {
-  padding: 20px 24px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px 16px;
+}
+
+.modal__inner .segmented-control {
+  align-self: flex-start;
+  margin-bottom: 16px;
 }
 
 .modal__toolbar {
@@ -796,9 +819,10 @@ textarea:focus-visible {
 
 .note-edit-body {
   width: 100%;
-  min-height: 140px;
+  flex: 1;
+  min-height: 240px;
   border: none;
-  resize: vertical;
+  resize: none;
   background: transparent;
   font-size: 0.95rem;
   line-height: 1.6;
@@ -819,7 +843,7 @@ textarea:focus-visible {
   width: 28px;
   height: 28px;
   border-radius: var(--radius-full);
-  border: 2px solid transparent;
+  border: 2px solid rgba(0, 0, 0, 0.12);
   cursor: pointer;
   transition: transform var(--transition-fast), border-color var(--transition-fast);
 }
@@ -862,7 +886,7 @@ textarea:focus-visible {
 }
 
 .modal__labels {
-  padding: 12px 24px;
+  padding: 12px 16px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-wrap: wrap;
@@ -884,7 +908,7 @@ textarea:focus-visible {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 24px 20px;
+  padding: 12px 16px 20px;
 }
 
 .chip--removable {
@@ -923,8 +947,8 @@ textarea:focus-visible {
 .checkbox-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
+  gap: 8px;
+  padding: 6px 8px 6px 0;
   border-radius: var(--radius-md);
   transition: background-color var(--transition-fast);
 }
@@ -947,6 +971,7 @@ textarea:focus-visible {
 
 .checkbox-item input[type='text'] {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   font-size: 0.95rem;
@@ -963,7 +988,7 @@ textarea:focus-visible {
   color: var(--fg-subtle);
   display: flex;
   align-items: center;
-  padding: 2px;
+  margin-left: -5px;
   border-radius: var(--radius-sm);
 }
 
@@ -995,7 +1020,7 @@ textarea:focus-visible {
 .add-item-btn {
   align-self: flex-start;
   margin-top: 8px;
-  padding: 8px 14px;
+  padding: 8px 14px 8px 0;
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
