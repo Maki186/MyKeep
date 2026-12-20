@@ -137,14 +137,6 @@
             @trash="notesStore.moveToTrash"
           />
         </div>
-
-        <div v-else class="empty-state">
-          <div class="empty-state__icon">
-            <AppIcon name="search" :size="32" />
-          </div>
-          <h3 class="empty-state__title">Nic nenalezeno</h3>
-          <p class="empty-state__text">Zkuste upravit vyhledávání nebo změnit filtr.</p>
-        </div>
       </template>
 
       <div v-else-if="hasNotesInFilter" class="empty-state">
@@ -173,9 +165,10 @@
 
       <NoteModal
         v-if="activeNote"
+        ref="noteModal"
         :note="activeNote"
         :all-labels="notesStore.labels"
-        @close="activeNote = null"
+        @close="closeNote"
         @save="saveNote"
         @toggle-pin="notesStore.togglePin"
         @archive="notesStore.archiveNote"
@@ -188,8 +181,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../components/AppIcon.vue';
 import NoteCard from '../components/NoteCard.vue';
 import NoteModal from '../components/NoteModal.vue';
@@ -207,12 +200,14 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
+const route = useRoute();
 const authStore = useAuthStore();
 const notesStore = useNotesStore();
 
 const viewMode = ref<'grid' | 'list'>('grid');
 const isSidebarCollapsed = ref(false);
 const activeNote = ref<Note | null>(null);
+const noteModal = ref<InstanceType<typeof NoteModal> | null>(null);
 
 onMounted(async () => {
   await authStore.init();
@@ -221,27 +216,47 @@ onMounted(async () => {
     return;
   }
   await notesStore.init();
+  openNoteFromRoute();
 });
 
-const viewModeClass = computed(() => (viewMode.value === 'grid' ? 'notes-grid' : 'notes-list'));
-const searchLower = computed(() => props.searchQuery.toLowerCase());
-
-const filteredNotes = computed(() =>
-  notesStore.activeNotes
-    .filter((n) => !n.isPinned || notesStore.filter !== 'all')
-    .filter((n) => {
-      if (!searchLower.value) return true;
-      const inTitle = n.title.toLowerCase().includes(searchLower.value);
-      const inText = (n.textBody ?? '').toLowerCase().includes(searchLower.value);
-      const inChecklist = (n.checklist ?? []).some((i) =>
-        i.text.toLowerCase().includes(searchLower.value)
-      );
-      return inTitle || inText || inChecklist;
-    })
+// Otevřená poznámka má vlastní záznam v historii (?note=id), takže tlačítko zpět
+// na telefonu zavře jen detail a neukončí aplikaci.
+watch(
+  () => route.query.note,
+  (noteId) => {
+    if (noteId) openNoteFromRoute();
+    else if (activeNote.value) noteModal.value?.goBack();
+  }
 );
 
+const viewModeClass = computed(() => (viewMode.value === 'grid' ? 'notes-grid' : 'notes-list'));
+
+/** Sjednotí velikost písmen a odstraní diakritiku, aby „prilis“ našlo „Příliš“. */
+function normalizeText(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+const normalizedQuery = computed(() => normalizeText(props.searchQuery.trim()));
+
+function matchesSearch(note: Note, query: string): boolean {
+  return (
+    normalizeText(note.title ?? '').includes(query) ||
+    normalizeText(note.textBody ?? '').includes(query) ||
+    (note.checklist ?? []).some((i) => normalizeText(i.text).includes(query))
+  );
+}
+
+// Při vyhledávání se sekce Připnuté skryje a odpovídající připnuté poznámky jsou přímo ve výsledcích.
+const filteredNotes = computed(() => {
+  const query = normalizedQuery.value;
+  if (query) return notesStore.activeNotes.filter((n) => matchesSearch(n, query));
+  return notesStore.activeNotes.filter((n) => !n.isPinned || notesStore.filter !== 'all');
+});
+
 const pinnedNotes = computed(() =>
-  notesStore.activeNotes.filter((n) => n.isPinned && !n.isArchived && !n.isDeleted)
+  normalizedQuery.value
+    ? []
+    : notesStore.activeNotes.filter((n) => n.isPinned && !n.isArchived && !n.isDeleted)
 );
 
 const hasSearchResults = computed(
@@ -279,6 +294,19 @@ function setFilter(filter: Parameters<typeof notesStore.setFilter>[0]) {
 
 function openNote(note: Note) {
   activeNote.value = note;
+  router.push({ query: { note: note.id } });
+}
+
+function openNoteFromRoute() {
+  if (activeNote.value || !route.query.note) return;
+  activeNote.value = notesStore.notes.find((n) => n.id === route.query.note) ?? null;
+}
+
+function closeNote() {
+  activeNote.value = null;
+  if (!route.query.note) return; // zavřeno tlačítkem zpět, historie už je posunutá
+  if (window.history.state?.back) router.back();
+  else router.replace({ query: {} });
 }
 
 function createNote() {
@@ -287,12 +315,12 @@ function createNote() {
     textBody: '',
     bodyType: 'text'
   });
-  activeNote.value = note;
+  openNote(note);
 }
 
 function saveNote(note: Note) {
   notesStore.upsertNote(note);
-  activeNote.value = null;
+  closeNote();
 }
 
 function attachLabel(noteId: string, name: string) {

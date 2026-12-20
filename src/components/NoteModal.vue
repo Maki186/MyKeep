@@ -181,6 +181,9 @@ function save() {
   emit('save', { ...local });
 }
 
+// Volá nástěnka při systémovém tlačítku zpět.
+defineExpose({ goBack });
+
 function togglePin() {
   emit('toggle-pin', local.id);
   local.isPinned = !local.isPinned;
